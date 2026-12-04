@@ -29,7 +29,7 @@ import { nameKey, type AppearanceParts } from '../../shared/appearance';
 import { DemoSimulator } from '../../shared/demo/simulator';
 import { describeGitHubEvent, githubEventKey, RoomEffects, type GitHubEvent } from '../../shared/github';
 import { hash32 } from '../../shared/hash';
-import { nameFromType, uniqueName } from '../../shared/names';
+import { cargoFromType, techLead, uniformFor } from '../../shared/cargos';
 import { applyPermission } from '../permissions/registry';
 import type { NameStore, StoredCharacter } from './names';
 import { ROOM_NAME_MAX } from './room-aliases';
@@ -345,13 +345,15 @@ export class Office {
     const person = chosen ?? this.deps.names.assign(p.sessionId, this.takenNames(undefined, p.sessionId));
     // A aparência também é da sessão (e não do processo): reaberta com --resume, a conversa volta com o mesmo visual.
     const saved = chosen ? undefined : this.deps.names.appearance(p.sessionId);
+    // Todo agente principal é o Tech Lead da sala.
+    const lead = techLead();
     const info: AgentInfo = {
       id: p.id,
       kind: 'main',
       roomId,
       name: person.name,
       look: person.look,
-      role: p.role,
+      role: lead.label,
       sessionId: p.sessionId,
       account: p.account,
       status: p.status,
@@ -372,6 +374,8 @@ export class Office {
     } else {
       this.deps.names.setAppearance(p.sessionId, { seed: info.seed });
     }
+    // Sem visual escolhido no editor, veste o uniforme do cargo (não é gravado: o editor continua mandando).
+    if (!info.parts) info.parts = uniformFor(lead, info.seed, info.look, false);
     if (p.status === 'waiting') info.waitingFor = p.waitingFor ?? tr('responder no terminal');
     const rec: AgentRecord = { info, history: [] };
     if (p.status === 'working') rec.turnStart = now;
@@ -642,10 +646,12 @@ export class Office {
       return true;
     }
     const taken = this.takenNames();
-    // Com tipo, o personagem chama-se pelo tipo ("code-reviewer" → "Code Reviewer"), e dois do mesmo
-    // tipo ao mesmo tempo ficam "Code Reviewer" e "Code Reviewer 2". Sem tipo, continua o sorteio.
-    const typed = p.subagentType ? nameFromType(p.subagentType) : null;
-    const person = typed ? { name: uniqueName(typed.name, taken), look: typed.look } : this.deps.names.assign(p.id, taken);
+    // Todo mundo é dev: nome de gente (sorteio) e, no crachá, o cargo que sai do tipo do subagente
+    // ("ecc:security-reviewer" → Segurança), com o uniforme do cargo.
+    const person = this.deps.names.assign(p.id, taken);
+    // Workflow não tem tipo: o rótulo do agente ("backend", "ui") diz o cargo.
+    const job = cargoFromType(p.subagentType ?? (p.role === 'Workflow' ? p.title : p.role));
+    const seed = hash32(p.id);
     const info: AgentInfo = {
       id: p.id,
       kind: 'sub',
@@ -653,7 +659,7 @@ export class Office {
       roomId: parent.info.roomId,
       name: person.name,
       look: person.look,
-      role: p.role,
+      role: job.label,
       sessionId: p.sessionId,
       account: p.account ?? parent.info.account,
       status: p.idle ? 'idle' : 'working',
@@ -663,7 +669,8 @@ export class Office {
       lastEventAt: p.startedAt,
       statusSince: now,
       stats: zeroStats(),
-      seed: hash32(p.id),
+      seed,
+      parts: uniformFor(job, seed, person.look, true),
     };
     const provider = p.provider ?? parent.info.provider;
     if (provider && provider !== 'claude') info.provider = provider;
@@ -941,7 +948,8 @@ export class Office {
       info.look = person.look;
       info.seed = hash32(id);
       this.deps.names.setAppearance(info.sessionId, { seed: info.seed });
-      delete info.parts;
+      // Volta ao uniforme do cargo.
+      info.parts = uniformFor(techLead(), info.seed, info.look, false);
       delete info.custom;
     }
     this.markDirty();

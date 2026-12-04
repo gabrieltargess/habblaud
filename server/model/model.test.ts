@@ -807,7 +807,7 @@ describe('Office: personagem do projeto', () => {
     const b = office.get('acc:2')!;
     expect(b.name).not.toBe('Zé Backend');
     expect(b.custom).toBeUndefined();
-    expect(b.parts).toBeUndefined();
+    expect(b.parts?.topStyle).toBe('jacket'); // uniforme do Tech Lead
     expect(b.seed).toBe(hash32('acc:2'));
   });
 
@@ -878,7 +878,7 @@ describe('Office: personagem do projeto', () => {
     expect(office.resetCharacter('acc:1')).toBe('ok');
     const a = office.get('acc:1')!;
     expect(a).toMatchObject({ ...drawn, seed: hash32('acc:1') });
-    expect(a.parts).toBeUndefined();
+    expect(a.parts?.topStyle).toBe('jacket'); // volta ao uniforme do Tech Lead
     expect(a.custom).toBeUndefined();
     expect(names.character('/p/api')).toBeUndefined();
   });

@@ -953,8 +953,6 @@ export const EN: Readonly<Record<string, string>> = {
 
   // client/src/ui/widgets.ts
   "Agente do Codex (OpenAI)": "Codex agent (OpenAI)",
-  "Principal": "Main",
-  "Subagente: {0}{1}": "Subagent: {0}{1}",
   " (em segundo plano)": " (in the background)",
   "Sem atividade ainda": "No activity yet",
 
@@ -3940,5 +3938,9 @@ export const EN: Readonly<Record<string, string>> = {
   "Chave do hook do Codex: monta {0} em {1}, somente leitura.": "Codex hook key: mounts {0} at {1}, read-only.",
   "Chave do hook do Codex com modo 0640: o usuário do container (uid {0}) é outro e a lê pelo grupo {1}.": "Codex hook key with mode 0640: the container user (uid {0}) is someone else and reads it through group {1}.",
   "  Codex {0} ({1}): {2}{3}": "  Codex {0} ({1}): {2}{3}",
+
+  // shared/cargos.ts
+  "Segurança": "Security",
+  "Arquitetura": "Architecture",
 
 };

@@ -145,7 +145,7 @@ describe('ClaudeWatcher', () => {
     expect(snap.rooms).toHaveLength(1);
     expect(snap.rooms[0]).toMatchObject({ id: CWD, name: 'loja', slot: 0 });
     const a = c.agent(id)!;
-    expect(a).toMatchObject({ kind: 'main', status: 'working', title: 'Carrinho de compras', role: 'Agente principal', account: '.claude', roomId: CWD });
+    expect(a).toMatchObject({ kind: 'main', status: 'working', title: 'Carrinho de compras', role: 'Tech Lead', account: '.claude', roomId: CWD });
     expect(a.activity?.text).toBe('Lendo Cart.tsx');
     expect(snap.accounts[0]).toMatchObject({ id: '.claude', short: 'A', sessions: 1 });
     expect(c.notices).toEqual([]);
@@ -245,7 +245,7 @@ describe('ClaudeWatcher', () => {
     c.poll();
     const sub = c.agent('sess-a:f1')!;
     const main = c.agent(mainId)!;
-    expect(sub).toMatchObject({ kind: 'sub', parentId: mainId, role: 'Explore', title: 'Mapear arquivos', status: 'working', account: '.claude', roomId: CWD });
+    expect(sub).toMatchObject({ kind: 'sub', parentId: mainId, role: 'Full-stack', title: 'Mapear arquivos', status: 'working', account: '.claude', roomId: CWD });
     expect(sub.background).toBeUndefined();
     expect(sub.name).not.toBe(main.name);
     expect(sub.activity?.text).toBe('Buscando “useCart”');
@@ -311,7 +311,7 @@ describe('ClaudeWatcher', () => {
     appendLines(path, [L.prompt('Confira a R07', { agentId: 'k1' }), L.assistant([L.tool('r2', 'Read', { file_path: '/p/R07.pdf' })], { agentId: 'k1' })]);
     c.poll(); // descarta o tracker da execução anterior
     c.poll();
-    expect(c.agent('sess-a:k1')).toMatchObject({ kind: 'sub', status: 'working', role: 'karen' });
+    expect(c.agent('sess-a:k1')).toMatchObject({ kind: 'sub', status: 'working', role: 'Full-stack' });
     expect(c.agent('sess-a:k1')!.activity?.text).toBe('Lendo R07.pdf');
     // Conclui de novo (a notificação agora traz o toolUseId do SendMessage): sai da sala como antes.
     appendLines(path, [L.assistant([L.text('R07 aprovada.')], { agentId: 'k1', stop: 'end_turn' })]);
@@ -357,7 +357,7 @@ describe('ClaudeWatcher', () => {
     c.poll();
     c.advance(2_000);
     c.poll();
-    expect(c.agent('sess-a:fk1')).toMatchObject({ kind: 'sub', parentId: mainId, role: 'fork', title: 'Arte nova', status: 'working', background: true });
+    expect(c.agent('sess-a:fk1')).toMatchObject({ kind: 'sub', parentId: mainId, role: 'Full-stack', title: 'Arte nova', status: 'working', background: true });
     expect(c.agent('sess-a:fk1')!.activity?.text).toBe('Lendo art.ts');
     expect(c.agent(mainId)!.stats.subagents).toBe(1);
     appendLines(c.transcript('sess-a'), [L.notification('toolu_fk', 'completed', 'Poses prontas')]);
@@ -592,8 +592,8 @@ describe('ClaudeWatcher', () => {
     c.poll();
     const subs = c.agents().filter((a) => a.kind === 'sub');
     expect(subs.map((s) => [s.role, s.title, s.status])).toEqual([
-      ['Workflow', 'backend', 'working'],
-      ['Workflow', 'ui', 'working'],
+      ['Back-end', 'backend', 'working'],
+      ['Design', 'ui', 'working'],
     ]);
     expect(c.agent('.claude:100')!.stats.subagents).toBe(2);
     // O journal do workflow registra o resultado de cada agente.
@@ -751,7 +751,7 @@ describe('ClaudeWatcher', () => {
     c.openSession(300, 'sess-n', { agent: 'frinus' });
     c.poll();
     const a = c.agent('.claude:300')!;
-    expect(a.role).toBe('Agente frinus');
+    expect(a.role).toBe('Tech Lead');
     const texts = c.notices.map((n) => n.text);
     expect(texts).toContain('🏗️ Nova sala: loja');
     expect(texts).toContain(`👋 ${a.name} chegou em loja (Claude Code)`);

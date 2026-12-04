@@ -10,6 +10,13 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+### Mudado
+
+- **O escritório é um time de devs.** Todo personagem tem nome de gente (nada de "Ecc Code Explorer") e, no crachá, um
+  cargo: o agente principal é o **Tech Lead**, e cada subagente ganha o cargo que sai do tipo dele (Back-end, Front-end,
+  Segurança, Design, QA, DevOps, Dados, Mobile, Arquitetura ou Full-stack; ver `shared/cargos.ts`). Cada cargo tem
+  uniforme próprio (roupa e acessório), por cima do cabelo e da pele sorteados; o editor do personagem continua mandando.
+
 ## [1.0.5] - 2026-12-04
 
 ### Adicionado

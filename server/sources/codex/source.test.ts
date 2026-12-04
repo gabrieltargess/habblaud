@@ -135,7 +135,7 @@ describe('fonte do Codex: presença pelos locks', () => {
       account: '.codex',
       sessionId: T,
       roomId: '/projetos/loja',
-      role: 'Agente principal (Codex)',
+      role: 'Tech Lead',
       status: 'working',
       title: 'Rode os testes da loja',
       model: 'gpt-teste-codex',
@@ -674,7 +674,7 @@ describe('fonte do Codex: subagentes', () => {
       provider: 'codex',
       parentId: KEY,
       sessionId: C,
-      role: 'Explorer',
+      role: 'Full-stack',
       title: 'Procure onde o login é validado',
       status: 'working',
       roomId: '/projetos/loja',
@@ -890,7 +890,7 @@ describe('fonte do Codex: eventos de hook', () => {
     ctx.source.boot();
     ctx.hook(ev('SessionStart'));
     expect(ctx.hook(ev('SubagentStart', { agent_id: C, agent_type: 'worker' }))).toBe(true);
-    expect(ctx.agent(`.codex:${C}`)).toMatchObject({ kind: 'sub', parentId: KEY, role: 'Worker', status: 'working' });
+    expect(ctx.agent(`.codex:${C}`)).toMatchObject({ kind: 'sub', parentId: KEY, role: 'Full-stack', status: 'working' });
     expect(ctx.hook(ev('PreToolUse', { agent_id: C, agent_type: 'worker', tool_name: 'Bash', tool_use_id: 'c9', tool_input: { command: 'ls' } }))).toBe(true);
     expect(ctx.agent(`.codex:${C}`)?.activity?.id).toBe(`.codex:${C}#c9`);
     expect(ctx.agent()?.activity?.id).not.toBe(`${KEY}#c9`);

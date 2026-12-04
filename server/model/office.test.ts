@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { nameKey } from '../../shared/appearance';
 import { NAME_POOL, nameFromType } from '../../shared/names';
+import { cargoFromType, uniformFor } from '../../shared/cargos';
+import { appearanceFromSeed } from '../../shared/world/appearance-flat';
 import { setQuiet } from '../log';
 import { subagentTypeOf } from '../sources/subagents';
 import { NameStore } from './names';
@@ -29,44 +31,55 @@ function makeOffice() {
 
 const inPool = (name: string) => NAME_POOL.some((p) => nameKey(p.name) === nameKey(name));
 
-describe('nome do subagente a partir do tipo', () => {
-  it('o tipo vira o nome do personagem', () => {
-    const { addSub, nameOf } = makeOffice();
-    addSub('s1:a', 'code-reviewer');
-    addSub('s1:b', 'revisor');
-    expect(nameOf('s1:a')).toBe('Code Reviewer');
-    expect(nameOf('s1:b')).toBe('Revisor');
-  });
-
-  it('dois do mesmo tipo ao mesmo tempo: sufixo numérico, como no sorteio', () => {
-    const { addSub, nameOf } = makeOffice();
-    addSub('s1:a', 'revisor');
-    addSub('s1:b', 'revisor');
-    addSub('s1:c', 'revisor');
-    expect([nameOf('s1:a'), nameOf('s1:b'), nameOf('s1:c')]).toEqual(['Revisor', 'Revisor 2', 'Revisor 3']);
-  });
-
-  it('o nome do tipo não rouba um nome já em uso no escritório', () => {
+describe('time de devs: nome de gente e cargo no crachá', () => {
+  it('subagente tem nome do sorteio (nunca o tipo) e o cargo que sai do tipo', () => {
     const { office, addSub, nameOf } = makeOffice();
-    const taken = nameOf('acc:1');
-    expect(inPool(taken)).toBe(true);
-    addSub('s1:a', taken.toLowerCase());
-    expect(nameOf('s1:a')).toBe(`${taken} 2`);
-    expect(office.get('acc:1')!.name).toBe(taken);
+    addSub('s1:a', 'ecc:security-reviewer');
+    addSub('s1:b', 'ecc:react-reviewer');
+    addSub('s1:c', 'ecc:python-reviewer');
+    addSub('s1:d', 'design-systems:create-component');
+    for (const id of ['s1:a', 's1:b', 's1:c', 's1:d']) expect(inPool(nameOf(id))).toBe(true);
+    expect(['s1:a', 's1:b', 's1:c', 's1:d'].map((id) => office.get(id)!.role)).toEqual(['Segurança', 'Front-end', 'Back-end', 'Design']);
   });
 
-  it('sem tipo, continua o sorteio de sempre', () => {
-    const { addSub, nameOf } = makeOffice();
-    addSub('s1:a');
-    expect(inPool(nameOf('s1:a'))).toBe(true);
+  it('cada um veste o uniforme do cargo', () => {
+    const { office, addSub } = makeOffice();
+    addSub('s1:a', 'ecc:security-reviewer');
+    expect(office.get('s1:a')!.parts).toMatchObject({ topStyle: 'hoodie', accessory: 'sunglasses' });
+    expect(office.get('acc:1')!.role).toBe('Tech Lead');
+    expect(office.get('acc:1')!.parts).toMatchObject({ topStyle: 'jacket' });
   });
 
-  it('tipo que não dá nome válido cai no sorteio', () => {
-    const { addSub, nameOf } = makeOffice();
-    addSub('s1:a', '---');
-    addSub('s1:b', 'um-tipo-com-nome-exageradamente-comprido');
-    expect(inPool(nameOf('s1:a'))).toBe(true);
-    expect(inPool(nameOf('s1:b'))).toBe(true);
+  it('nomes não se repetem e sem tipo o cargo é Full-stack', () => {
+    const { office, addSub, nameOf } = makeOffice();
+    addSub('s1:a', 'ecc:code-reviewer');
+    addSub('s1:b', 'ecc:code-reviewer');
+    addSub('s1:c');
+    expect(new Set([nameOf('acc:1'), nameOf('s1:a'), nameOf('s1:b'), nameOf('s1:c')]).size).toBe(4);
+    expect(office.get('s1:c')!.role).toBe('Full-stack');
+  });
+});
+
+describe('cargoFromType', () => {
+  it('mapeia os agentes da ECC e os embutidos', () => {
+    const role = (t?: string) => cargoFromType(t).label;
+    expect(role('ecc:go-build-resolver')).toBe('DevOps');
+    expect(role('ecc:tdd-guide')).toBe('QA');
+    expect(role('ecc:database-reviewer')).toBe('Dados');
+    expect(role('ecc:flutter-reviewer')).toBe('Mobile');
+    expect(role('ecc:architect')).toBe('Arquitetura');
+    expect(role('ecc:a11y-architect')).toBe('Design');
+    expect(role('revisor-de-segurança')).toBe('Segurança');
+    expect(role('Explore')).toBe('Full-stack');
+    expect(role(undefined)).toBe('Full-stack');
+  });
+
+  it('boné e gorro não ficam em cima de cabelo alto', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const parts = uniformFor(cargoFromType('ecc:ui-designer'), seed, 'f', true);
+      const hair = parts.hairStyle ?? appearanceFromSeed(seed, { look: 'f', sub: true }).hairStyle;
+      expect(['afro', 'bun', 'mohawk', 'pigtails']).not.toContain(hair);
+    }
   });
 });
 
