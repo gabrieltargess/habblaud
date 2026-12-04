@@ -19,6 +19,7 @@ import type { Hub } from './sse';
 import { handleStatsRoute } from './stats';
 import type { TerminalStreams } from './terminal';
 import { tr } from '../../shared/i18n';
+import type { ChatService } from '../chat/chat';
 import type { SpawnService } from '../spawn/spawn';
 import { ATTACHMENT_BODY_MAX, parseAttachment, type AttachmentStore } from '../spawn/attachments';
 import type { SpawnFolder } from '../spawn/folders';
@@ -82,6 +83,11 @@ export interface ApiDeps {
   codexHookKey?: Buffer;
   /** Novo agente pelo escritório (/api/spawn e, para o auxiliar do host, /api/host/spawn/*; server/spawn/spawn.ts). */
   spawn?: SpawnService;
+  /**
+   * Conversa nativa pela barra do escritório (/api/chat*; chat/chat.ts): um `claude -p` por mensagem na pasta do
+   * projeto, continuando a conversa com --resume. Roda código no computador: a mesma trava do Novo agente.
+   */
+  chat?: ChatService;
   /** Pastas sugeridas no "Novo agente" (GET /api/spawn/folders; spawn/folders.ts): projetos recentes. */
   spawnFolders?: () => Promise<SpawnFolder[]>;
   /** Anexos do "Novo agente" (POST /api/spawn/attachments; spawn/attachments.ts). */
@@ -532,6 +538,51 @@ export function createApiHandler(deps: ApiDeps): (req: IncomingMessage, res: Ser
       else if (!trusted(req) || (!deps.inDocker && !isLoopbackAddress(req.socket.remoteAddress))) {
         sendJson(res, 403, { error: denied(req, tr('eventos de agentes externos só são aceitos pelo próprio computador (http://localhost ou http://127.0.0.1)')) });
       } else handleExternalEvent(req, res, deps.externalLive).catch((err) => fail(res, err));
+      return true;
+    }
+    if (path === '/api/chat' || path.startsWith('/api/chat/')) {
+      const chat = deps.chat;
+      if (!chat) {
+        req.resume();
+        sendJson(res, 404, { error: tr('conversa pelo escritório desligada (o claude não foi encontrado)') });
+      } else if (!trusted(req, 'spawn')) {
+        req.resume();
+        sendJson(res, 403, { error: denied(req, tr('a conversa só funciona pelo próprio computador (http://127.0.0.1)')) });
+      } else if (path === '/api/chat' && isRead) {
+        // Projetos para escolher: os recentes do histórico e das salas, mais os que já têm conversa aqui.
+        (deps.spawnFolders ?? (async () => []))()
+          .then((recent) => {
+            const byPath = new Map<string, { path: string; name: string; lastAt: number; busy: boolean }>();
+            for (const f of chat.folders()) byPath.set(f.path, { path: f.path, name: f.path.split(/[\\/]/).pop() || f.path, lastAt: f.lastAt, busy: f.busy });
+            for (const f of recent) {
+              const cur = byPath.get(f.path);
+              if (cur) cur.lastAt = Math.max(cur.lastAt, f.lastAt);
+              else byPath.set(f.path, { path: f.path, name: f.name, lastAt: f.lastAt, busy: false });
+            }
+            sendJson(res, 200, { folders: [...byPath.values()].sort((a, b) => b.lastAt - a.lastAt) });
+          })
+          .catch((err) => fail(res, err));
+      } else if (path === '/api/chat/thread' && isRead) {
+        const folder = url.searchParams.get('folder') ?? '';
+        sendJson(res, 200, chat.thread(folder.replace(/[\\/]+$/, '')));
+      } else if (path === '/api/chat' && method === 'POST') {
+        readJson(req)
+          .then((body) => {
+            const b = (body ?? {}) as { folder?: unknown; text?: unknown };
+            const r = chat.send(b.folder, b.text);
+            if ('error' in r) return sendJson(res, 400, { error: r.error });
+            sendJson(res, 201, r);
+          })
+          .catch((err) => fail(res, err));
+      } else if ((path === '/api/chat/stop' || path === '/api/chat/reset') && method === 'POST') {
+        readJson(req)
+          .then((body) => {
+            const folder = ((body ?? {}) as { folder?: unknown }).folder;
+            const ok = path === '/api/chat/stop' ? chat.stop(folder) : chat.reset(folder);
+            sendJson(res, ok ? 200 : 409, ok ? { ok: true } : { error: tr('nada a fazer agora') });
+          })
+          .catch((err) => fail(res, err));
+      } else methodNotAllowed(res, path === '/api/chat' ? 'GET, POST' : path === '/api/chat/thread' ? 'GET' : 'POST');
       return true;
     }
     if (path === '/api/spawn' || path.startsWith('/api/spawn/')) {

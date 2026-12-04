@@ -1,47 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentInfo, RoomInfo } from '../../../shared/types';
-import { canChat, chatRooms, roomLeads } from './chatdock';
+import { enterSends, mergeFolders } from './chatdock';
 
-const agent = (id: string, roomId: string, over: Partial<AgentInfo> = {}): AgentInfo =>
-  ({ id, roomId, kind: 'main', name: id, status: 'idle', lastEventAt: 0, ...over }) as AgentInfo;
 const room = (id: string, name: string): RoomInfo => ({ id, name, path: id }) as RoomInfo;
+const agent = (roomId: string, status = 'idle'): AgentInfo => ({ id: `a${roomId}`, roomId, kind: 'main', status }) as AgentInfo;
 
-describe('roomLeads', () => {
-  it('só os principais presentes da sala, quem precisa de você primeiro', () => {
-    const agents = [
-      agent('ocioso', '/a', { lastEventAt: 9 }),
-      agent('trabalhando', '/a', { status: 'working', lastEventAt: 1 }),
-      agent('esperando', '/a', { status: 'waiting' }),
-      agent('saindo', '/a', { status: 'offline' }),
-      agent('sub', '/a', { kind: 'sub', status: 'working' }),
-      agent('outra-sala', '/b', { status: 'waiting' }),
+describe('mergeFolders', () => {
+  it('salas abertas primeiro, depois as do servidor pela mais recente, sem repetir pasta', () => {
+    const server = [
+      { path: '/velho', name: 'velho', lastAt: 1 },
+      { path: '/aberta', name: 'aberta', lastAt: 2, busy: true },
+      { path: '/novo', name: 'novo', lastAt: 9 },
     ];
-    expect(roomLeads(agents, '/a').map((a) => a.id)).toEqual(['esperando', 'trabalhando', 'ocioso']);
+    const out = mergeFolders(server, [room('/aberta', 'Aberta')], [agent('/aberta')]);
+    expect(out.map((f) => f.path)).toEqual(['/aberta', '/novo', '/velho']);
+    expect(out[0]).toMatchObject({ name: 'Aberta', busy: true });
   });
 
-  it('no mesmo status, o mais recente primeiro', () => {
-    const agents = [agent('velho', '/a', { lastEventAt: 1 }), agent('novo', '/a', { lastEventAt: 5 })];
-    expect(roomLeads(agents, '/a').map((a) => a.id)).toEqual(['novo', 'velho']);
-  });
-});
-
-describe('quem recebe mensagens', () => {
-  it('na sala, a sessão com o plugin vem antes, mesmo ociosa', () => {
-    const agents = [agent('sem-plugin', '/a', { status: 'waiting' }), agent('com-plugin', '/a', { canMessage: true })];
-    expect(roomLeads(agents, '/a').map((a) => a.id)).toEqual(['com-plugin', 'sem-plugin']);
-  });
-
-  it('canChat: só a sala com alguém que recebe', () => {
-    const agents = [agent('1', '/a'), agent('2', '/b', { canMessage: true })];
-    expect(canChat(agents, '/a')).toBe(false);
-    expect(canChat(agents, '/b')).toBe(true);
+  it('sala sem ninguém presente não conta como aberta', () => {
+    const out = mergeFolders([{ path: '/x', name: 'x', lastAt: 5 }], [room('/vazia', 'vazia')], [agent('/vazia', 'offline')]);
+    expect(out.map((f) => f.path)).toEqual(['/x']);
   });
 });
 
-describe('chatRooms', () => {
-  it('só salas com alguém para conversar, em ordem alfabética', () => {
-    const rooms = [room('/z', 'zeta'), room('/a', 'alfa'), room('/v', 'vazia')];
-    const agents = [agent('1', '/z'), agent('2', '/a'), agent('3', '/v', { status: 'offline' })];
-    expect(chatRooms(rooms, agents).map((r) => r.name)).toEqual(['alfa', 'zeta']);
+describe('enterSends', () => {
+  it('Enter manda; Shift+Enter e composição não', () => {
+    expect(enterSends({ key: 'Enter', shiftKey: false, isComposing: false })).toBe(true);
+    expect(enterSends({ key: 'Enter', shiftKey: true, isComposing: false })).toBe(false);
+    expect(enterSends({ key: 'Enter', shiftKey: false, isComposing: true })).toBe(false);
+    expect(enterSends({ key: 'a', shiftKey: false, isComposing: false })).toBe(false);
   });
 });

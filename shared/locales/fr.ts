@@ -3961,10 +3961,23 @@ export const FR: Readonly<Record<string, string>> = {
   "Arquitetura": "Architecture",
 
   // client/src/ui/chatdock.ts
-  "Falar com": "Parler à",
   "Conversa com o escritório": "Conversation avec le bureau",
-  "Nenhum escritório aberto: abra o Claude Code num projeto e ele aparece aqui.": "Aucun bureau ouvert : ouvrez Claude Code dans un projet et il apparaît ici.",
-  "O Claude de {0} foi aberto antes do plugin de mensagens: no terminal dele, digite /reload-plugins (ou feche e abra de novo). Ou escolha outro escritório.": "Le Claude de {0} a été ouvert avant le plugin de messages : dans son terminal, tapez /reload-plugins (ou fermez-le et rouvrez-le). Ou choisissez un autre bureau.",
-  "{0} · sem mensagens": "{0} · sans messages",
+
+  // client/src/ui/chatdock.ts e server/chat/chat.ts
+  "a conversa só funciona pelo próprio computador (http://127.0.0.1)": "la conversation ne fonctionne que depuis cet ordinateur (http://127.0.0.1)",
+  "Conversa": "Conversation",
+  "conversa pelo escritório desligada (o claude não foi encontrado)": "conversation par le bureau désactivée (claude introuvable)",
+  "Esquece esta conversa: a próxima mensagem começa do zero": "Oublie cette conversation : le prochain message repart de zéro",
+  "Falha ao gravar a conversa: {0}": "Échec de l'enregistrement de la conversation : {0}",
+  "(feito, sem texto na resposta)": "(fait, sans texte dans la réponse)",
+  "Mensagem": "Message",
+  "mensagem longa demais": "message trop long",
+  "nada a fazer agora": "rien à faire pour l'instant",
+  "Nova conversa": "Nouvelle conversation",
+  "o Claude Code saiu com o código {0}": "Claude Code s'est terminé avec le code {0}",
+  "Parar": "Arrêter",
+  "pasta do projeto inválida": "dossier de projet invalide",
+  "Peça algo para o time deste escritório…": "Demandez quelque chose à l'équipe de ce bureau…",
+  "trabalhando…": "au travail…",
 
 };

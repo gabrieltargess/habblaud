@@ -12,10 +12,12 @@ do meio (0.**3**.0).
 
 ### Adicionado
 
-- **Barra de conversa embaixo do feed.** Um campo fixo no rodapé, logo abaixo de "Atividade": escolha o escritório (a sala
-  do projeto) e, se ele tiver mais de uma sessão, com qual Tech Lead falar, e mande a mensagem como se tivesse digitado
-  no terminal daquela sessão (mesma caixa da gaveta: anexos, `/comandos`, `@arquivos`, ditado). Clicar numa sala ou
-  num agente leva a barra para aquele escritório. Sessão sem o plugin de mensagens mostra como ligar (`/reload-plugins`).
+- **Barra de conversa com o Claude, nativa.** Um campo fixo no rodapé, logo abaixo de "Atividade": escolha o escritório
+  (qualquer projeto aberto ou recente, mesmo sem terminal) e mande o pedido. Cada mensagem roda um `claude -p` na pasta
+  do projeto (`server/chat/chat.ts`), e a conversa continua com `--resume`; fechar o kitty não derruba nada. A resposta
+  volta num balão, o Tech Lead aparece trabalhando na sala, e há **Parar** e **Nova conversa**. Permissões em `auto`
+  (o que pediria confirmação é negado; `HABBLAUD_CHAT_PERMISSION` troca o modo, `HABBLAUD_CHAT=0` desliga). Conversas
+  guardadas em `~/.habblaud/chat.json`. Rotas `/api/chat`, só do próprio computador.
 
 ### Mudado
 

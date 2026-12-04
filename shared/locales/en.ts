@@ -3944,10 +3944,23 @@ export const EN: Readonly<Record<string, string>> = {
   "Arquitetura": "Architecture",
 
   // client/src/ui/chatdock.ts
-  "Falar com": "Talk to",
   "Conversa com o escritório": "Chat with the office",
-  "Nenhum escritório aberto: abra o Claude Code num projeto e ele aparece aqui.": "No office open: open Claude Code in a project and it shows up here.",
-  "O Claude de {0} foi aberto antes do plugin de mensagens: no terminal dele, digite /reload-plugins (ou feche e abra de novo). Ou escolha outro escritório.": "{0}'s Claude was opened before the messages plugin: type /reload-plugins in its terminal (or close and reopen it). Or pick another office.",
-  "{0} · sem mensagens": "{0} · no messages",
+
+  // client/src/ui/chatdock.ts e server/chat/chat.ts
+  "a conversa só funciona pelo próprio computador (http://127.0.0.1)": "chat only works from this computer (http://127.0.0.1)",
+  "Conversa": "Conversation",
+  "conversa pelo escritório desligada (o claude não foi encontrado)": "office chat is off (claude was not found)",
+  "Esquece esta conversa: a próxima mensagem começa do zero": "Forget this conversation: the next message starts from scratch",
+  "Falha ao gravar a conversa: {0}": "Failed to save the conversation: {0}",
+  "(feito, sem texto na resposta)": "(done, no text in the reply)",
+  "Mensagem": "Message",
+  "mensagem longa demais": "message too long",
+  "nada a fazer agora": "nothing to do right now",
+  "Nova conversa": "New conversation",
+  "o Claude Code saiu com o código {0}": "Claude Code exited with code {0}",
+  "Parar": "Stop",
+  "pasta do projeto inválida": "invalid project folder",
+  "Peça algo para o time deste escritório…": "Ask this office's team for something…",
+  "trabalhando…": "working…",
 
 };

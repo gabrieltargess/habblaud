@@ -51,6 +51,7 @@ import { UpdateChecker } from './updates/checker';
 import { getLocale, tr } from '../shared/i18n';
 import type { PermissionRequestInfo, PlainExplanation } from '../shared/types';
 import type { WorldLocale } from '../shared/world/protocol';
+import { ChatService } from './chat/chat';
 import { createCliRunner, createOpener, SpawnService } from './spawn/spawn';
 import { runnableClaudeBin } from './claude-bin';
 import { createClaudeRefiner } from './permissions/explain-claude';
@@ -345,6 +346,10 @@ const spawnBin = config.inDocker ? undefined : runnableClaudeBin(process.env);
 const spawn = spawnOn
   ? new SpawnService(config.inDocker ? { attachments } : { opener: createOpener(), cli: spawnBin ? createCliRunner(spawnBin) : undefined, attachments })
   : undefined;
+// Conversa nativa pela barra do escritório (chat/chat.ts): `claude -p` na pasta do projeto, sem depender de terminal.
+// Fora do Docker e com o `claude` à mão; HABBLAUD_CHAT=0 desliga.
+const chatBin = config.inDocker || /^(0|false|off|no)$/i.test(process.env.HABBLAUD_CHAT?.trim() ?? '') ? undefined : runnableClaudeBin(process.env);
+const chat = chatBin ? new ChatService({ bin: chatBin, file: join(config.dataDir, 'chat.json') }) : undefined;
 // Ditado: no Docker quem transcreve é o auxiliar do host; no Node, o servidor, se achar o Whisper local.
 const whisper = config.messages && !config.inDocker ? findWhisper() : undefined;
 const dictation = config.messages
@@ -479,6 +484,7 @@ const api = createApiHandler({
   messages: messages ? createMessageRoutes(messages, deliveryFiles ? (root) => deliveryFiles.list(root) : undefined, messageFiles) : undefined,
   pty: ptys ? createPtyRoutes(ptys) : undefined,
   spawn,
+  chat,
   attachments,
   dictation,
   deliveries,
@@ -694,6 +700,7 @@ function shutdown(signal: string): void {
   permissions?.stop();
   messages?.stop();
   ptys?.stopAll();
+  chat?.close();
   updates.stop();
   worldViewer?.stop();
   worldUplink?.stop();
