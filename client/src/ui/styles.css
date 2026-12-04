@@ -42,6 +42,8 @@
   --feed-h: 200px;
   --feed-head: 38px;
   --feed-max: 700px;
+  /* Altura da barra de conversa (ui/chatdock.ts publica em px; 0 quando escondida). */
+  --chat-h: 0px;
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   /* Área livre do escritório (fora dos painéis), mantida pelo JS (ui/viewport.ts). */
   --free-top: calc(var(--top-h) + var(--gap));
@@ -136,11 +138,11 @@
 }
 
 .ui-probe > .ui-probe__feed-open {
-  height: var(--feed-h);
+  height: calc(var(--feed-h) + var(--chat-h));
 }
 
 .ui-probe > .ui-probe__feed-closed {
-  height: var(--feed-head);
+  height: calc(var(--feed-head) + var(--chat-h));
 }
 
 .ui-probe > .ui-probe__gap {
@@ -1847,7 +1849,7 @@
 .ui-feed {
   position: fixed;
   z-index: 15;
-  bottom: var(--gap);
+  bottom: calc(var(--gap) + var(--chat-h));
   left: var(--gap);
   width: min(var(--feed-max), calc(100vw - var(--gap) * 2));
   height: var(--feed-head);
@@ -1875,6 +1877,97 @@
 
 .has-feed .ui-feed {
   height: var(--feed-h);
+}
+
+/* Barra de conversa (ui/chatdock.ts): no rodapé, com a largura do feed, que fica logo acima dela. */
+.ui-chat {
+  position: fixed;
+  z-index: 15;
+  bottom: calc(var(--gap) * 0.5);
+  left: var(--gap);
+  width: min(var(--feed-max), calc(100vw - var(--gap) * 2));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 9px;
+  border-color: rgba(124, 200, 255, 0.35);
+  transition:
+    left 0.32s var(--ease),
+    width 0.32s var(--ease);
+}
+
+.has-sidebar .ui-chat {
+  left: calc(var(--side-w) + var(--gap) * 2);
+  width: min(var(--feed-max), calc(100vw - var(--side-w) - var(--gap) * 3));
+}
+
+.has-drawer .ui-chat {
+  width: min(var(--feed-max), calc(100vw - var(--drawer-w) - var(--gap) * 3));
+}
+
+.has-sidebar.has-drawer .ui-chat {
+  width: min(var(--feed-max), calc(100vw - var(--side-w) - var(--drawer-w) - var(--gap) * 4));
+}
+
+.ui-chat__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ui-chat__icon {
+  flex: none;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.ui-chat__field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ui-chat__field[hidden] {
+  display: none;
+}
+
+.ui-chat__label {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-faint);
+}
+
+.ui-chat__select {
+  min-width: 0;
+  max-width: 260px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ui-line-strong);
+  background: rgba(0, 0, 0, 0.32);
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.ui-chat__select:focus {
+  outline: none;
+  border-color: rgba(124, 200, 255, 0.6);
+}
+
+.ui-chat__note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ui-faint);
+}
+
+.ui-chat .ui-msg__tip {
+  display: none;
 }
 
 .ui-feed__head {
@@ -4125,7 +4218,11 @@
 
   .has-sidebar .ui-feed,
   .has-drawer .ui-feed,
-  .has-sidebar.has-drawer .ui-feed {
+  .has-sidebar.has-drawer .ui-feed,
+  .ui-chat,
+  .has-sidebar .ui-chat,
+  .has-drawer .ui-chat,
+  .has-sidebar.has-drawer .ui-chat {
     left: var(--gap);
     width: calc(100vw - var(--gap) * 2);
   }
@@ -9524,7 +9621,11 @@ html.is-replay #world {
 
 /* App na Tela de Início (viewport-fit=cover): o que encosta no rodapé sobe acima da barra de gestos do iPhone. */
 .ui-feed {
-  bottom: calc(var(--gap) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--gap) + var(--chat-h) + env(safe-area-inset-bottom, 0px));
+}
+
+.ui-chat {
+  bottom: calc(var(--gap) * 0.5 + env(safe-area-inset-bottom, 0px));
 }
 
 @media (max-width: 600px) {
@@ -10806,6 +10907,7 @@ html.is-replay #world {
 /* Na cidade, o que é do escritório sai da frente (Configurações, ajuda e os avisos continuam). */
 .ui-root.is-city > .ui-sidebar,
 .ui-root.is-city > .ui-feed,
+.ui-root.is-city > .ui-chat,
 .ui-root.is-city > .ui-drawer,
 .ui-root.is-city > .ui-scrim,
 .ui-root.is-city > .ui-term,

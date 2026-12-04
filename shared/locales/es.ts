@@ -3944,4 +3944,10 @@ export const ES: Readonly<Record<string, string>> = {
   "Segurança": "Seguridad",
   "Arquitetura": "Arquitectura",
 
+  // client/src/ui/chatdock.ts
+  "Falar com": "Hablar con",
+  "Conversa com o escritório": "Conversación con la oficina",
+  "Nenhum escritório aberto: abra o Claude Code num projeto e ele aparece aqui.": "Ninguna oficina abierta: abre Claude Code en un proyecto y aparece aquí.",
+  "A sessão de {0} ainda não recebe mensagens: rode /reload-plugins nela (ou reabra o Claude Code).": "La sesión de {0} aún no recibe mensajes: ejecuta /reload-plugins en ella (o reabre Claude Code).",
+
 };

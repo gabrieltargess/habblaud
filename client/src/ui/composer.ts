@@ -287,6 +287,11 @@ export class MessageComposer {
     return this.mode.kind === 'ready';
   }
 
+  /** Por que a caixa não manda agora (vazio quando manda): a barra de conversa mostra no lugar dela. */
+  get modeText(): string {
+    return this.mode.kind === 'ready' ? '' : this.mode.text;
+  }
+
   // ---------------------------------------------------------------- internos
 
   private onKey(e: KeyboardEvent): void {

@@ -10,6 +10,13 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Barra de conversa embaixo do feed.** Um campo fixo no rodapé, logo abaixo de "Atividade": escolha o escritório (a sala
+  do projeto) e, se ele tiver mais de uma sessão, com qual Tech Lead falar, e mande a mensagem como se tivesse digitado
+  no terminal daquela sessão (mesma caixa da gaveta: anexos, `/comandos`, `@arquivos`, ditado). Clicar numa sala ou
+  num agente leva a barra para aquele escritório. Sessão sem o plugin de mensagens mostra como ligar (`/reload-plugins`).
+
 ### Mudado
 
 - **O escritório é um time de devs.** Todo personagem tem nome de gente (nada de "Ecc Code Explorer") e, no crachá, um

@@ -10,6 +10,7 @@ vi.mock('./daystats-launcher');
 vi.mock('./roomrename');
 vi.mock('./drawer');
 vi.mock('./feed');
+vi.mock('./chatdock');
 vi.mock('./help');
 vi.mock('./history');
 vi.mock('./hovertip');
