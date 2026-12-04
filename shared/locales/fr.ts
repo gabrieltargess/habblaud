@@ -3964,6 +3964,7 @@ export const FR: Readonly<Record<string, string>> = {
   "Falar com": "Parler à",
   "Conversa com o escritório": "Conversation avec le bureau",
   "Nenhum escritório aberto: abra o Claude Code num projeto e ele aparece aqui.": "Aucun bureau ouvert : ouvrez Claude Code dans un projet et il apparaît ici.",
-  "A sessão de {0} ainda não recebe mensagens: rode /reload-plugins nela (ou reabra o Claude Code).": "La session de {0} ne reçoit pas encore de messages : lancez /reload-plugins dedans (ou rouvrez Claude Code).",
+  "O Claude de {0} foi aberto antes do plugin de mensagens: no terminal dele, digite /reload-plugins (ou feche e abra de novo). Ou escolha outro escritório.": "Le Claude de {0} a été ouvert avant le plugin de messages : dans son terminal, tapez /reload-plugins (ou fermez-le et rouvrez-le). Ou choisissez un autre bureau.",
+  "{0} · sem mensagens": "{0} · sans messages",
 
 };

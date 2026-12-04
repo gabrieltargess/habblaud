@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentInfo, RoomInfo } from '../../../shared/types';
-import { chatRooms, roomLeads } from './chatdock';
+import { canChat, chatRooms, roomLeads } from './chatdock';
 
 const agent = (id: string, roomId: string, over: Partial<AgentInfo> = {}): AgentInfo =>
   ({ id, roomId, kind: 'main', name: id, status: 'idle', lastEventAt: 0, ...over }) as AgentInfo;
@@ -22,6 +22,19 @@ describe('roomLeads', () => {
   it('no mesmo status, o mais recente primeiro', () => {
     const agents = [agent('velho', '/a', { lastEventAt: 1 }), agent('novo', '/a', { lastEventAt: 5 })];
     expect(roomLeads(agents, '/a').map((a) => a.id)).toEqual(['novo', 'velho']);
+  });
+});
+
+describe('quem recebe mensagens', () => {
+  it('na sala, a sessão com o plugin vem antes, mesmo ociosa', () => {
+    const agents = [agent('sem-plugin', '/a', { status: 'waiting' }), agent('com-plugin', '/a', { canMessage: true })];
+    expect(roomLeads(agents, '/a').map((a) => a.id)).toEqual(['com-plugin', 'sem-plugin']);
+  });
+
+  it('canChat: só a sala com alguém que recebe', () => {
+    const agents = [agent('1', '/a'), agent('2', '/b', { canMessage: true })];
+    expect(canChat(agents, '/a')).toBe(false);
+    expect(canChat(agents, '/b')).toBe(true);
   });
 });
 

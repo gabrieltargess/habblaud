@@ -15,11 +15,24 @@ const ROOM_KEY = 'habblaud.chat.room';
 /** Quem atende a sala: quem precisa de você, depois quem está trabalhando, depois o mais recente. */
 const STATUS_RANK: Record<string, number> = { waiting: 0, working: 1, shell: 2, idle: 3 };
 
-/** Principais presentes na sala, na ordem de quem atende. Puro (testado em chatdock.test.ts). */
+/**
+ * Principais presentes na sala, na ordem de quem atende: primeiro quem recebe mensagens (sessão com o plugin), depois
+ * quem precisa de você, quem está trabalhando e o mais recente. Puro (testado em chatdock.test.ts).
+ */
 export function roomLeads(agents: readonly AgentInfo[], roomId: string): AgentInfo[] {
   return agents
     .filter((a) => a.kind === 'main' && a.roomId === roomId && a.status !== 'offline' && a.status !== 'done')
-    .sort((a, b) => (STATUS_RANK[a.status] ?? 9) - (STATUS_RANK[b.status] ?? 9) || b.lastEventAt - a.lastEventAt);
+    .sort(
+      (a, b) =>
+        Number(!a.canMessage) - Number(!b.canMessage) ||
+        (STATUS_RANK[a.status] ?? 9) - (STATUS_RANK[b.status] ?? 9) ||
+        b.lastEventAt - a.lastEventAt,
+    );
+}
+
+/** A sala tem alguém que recebe mensagens agora. Puro. */
+export function canChat(agents: readonly AgentInfo[], roomId: string): boolean {
+  return roomLeads(agents, roomId).some((a) => a.canMessage);
 }
 
 /** Salas com alguém para conversar, em ordem alfabética. Puro. */
@@ -56,12 +69,15 @@ export class ChatDock implements UiComponent {
   private roomsKey = '';
   private leadsKey = '';
   private lastSel = '';
+  /** Escolheu a sala nesta página (no seletor ou clicando no escritório): a barra não troca sozinha. */
+  private picked = false;
 
   constructor(private ctx: UiContext) {
     this.roomSel = h('select', { class: 'ui-chat__select', attrs: { 'aria-label': tr('Escritório') } });
     this.leadSel = h('select', { class: 'ui-chat__select', attrs: { 'aria-label': tr('Falar com') } });
     this.roomSel.addEventListener('change', () => {
       this.roomId = this.roomSel.value;
+      this.picked = true;
       save(this.roomId);
       ctx.invalidate();
     });
@@ -93,13 +109,22 @@ export class ChatDock implements UiComponent {
     const rooms = chatRooms(snap?.rooms ?? [], agents);
     this.followSelection();
 
-    // Sala escolhida que fechou (ou nunca escolhida): a primeira da lista.
+    // Sala escolhida que fechou (ou nunca escolhida): a primeira da lista. Sem escolha nesta página, começa numa sala
+    // que recebe mensagens (uma sessão aberta antes do plugin não recebe até o /reload-plugins).
     if (!rooms.some((r) => r.id === this.roomId)) this.roomId = rooms[0]?.id ?? '';
+    if (!this.picked && this.roomId && !canChat(agents, this.roomId)) {
+      this.roomId = rooms.find((r) => canChat(agents, r.id))?.id ?? this.roomId;
+    }
 
-    const roomsKey = rooms.map((r) => `${r.id}\u0000${r.name}`).join('\u0001');
+    const chatty = new Set(rooms.filter((r) => canChat(agents, r.id)).map((r) => r.id));
+    const roomsKey = rooms.map((r) => `${r.id}\u0000${r.name}\u0000${chatty.has(r.id)}`).join('\u0001');
     if (roomsKey !== this.roomsKey) {
       this.roomsKey = roomsKey;
-      this.roomSel.replaceChildren(...rooms.map((r) => h('option', { text: r.name, attrs: { value: r.id, title: r.path } })));
+      this.roomSel.replaceChildren(
+        ...rooms.map((r) =>
+          h('option', { text: chatty.has(r.id) ? r.name : tr('{0} · sem mensagens', [r.name]), attrs: { value: r.id, title: r.path } }),
+        ),
+      );
     }
     this.roomSel.value = this.roomId;
     this.roomSel.disabled = rooms.length === 0;
@@ -107,7 +132,7 @@ export class ChatDock implements UiComponent {
     const leads = this.roomId ? roomLeads(agents, this.roomId) : [];
     const chosen = this.leadByRoom.get(this.roomId);
     const lead = leads.find((a) => a.id === chosen) ?? leads[0];
-    const leadsKey = leads.map((a) => `${a.id}\u0000${a.name}\u0000${a.status}`).join('\u0001');
+    const leadsKey = leads.map((a) => `${a.id}\u0000${a.name}\u0000${a.status}\u0000${!!a.canMessage}`).join('\u0001');
     if (leadsKey !== this.leadsKey) {
       this.leadsKey = leadsKey;
       this.leadSel.replaceChildren(...leads.map((a) => h('option', { text: `${a.name} · ${statusLabel(a.status)}`, attrs: { value: a.id } })));
@@ -120,7 +145,7 @@ export class ChatDock implements UiComponent {
     const note = !rooms.length
       ? tr('Nenhum escritório aberto: abra o Claude Code num projeto e ele aparece aqui.')
       : mode === 'hint'
-        ? tr('A sessão de {0} ainda não recebe mensagens: rode /reload-plugins nela (ou reabra o Claude Code).', [lead?.name ?? ''])
+        ? tr('O Claude de {0} foi aberto antes do plugin de mensagens: no terminal dele, digite /reload-plugins (ou feche e abra de novo). Ou escolha outro escritório.', [rooms.find((r) => r.id === this.roomId)?.name ?? ''])
         : this.composer.modeText;
     setText(this.note, note);
     setHidden(this.note, !note);
@@ -137,6 +162,7 @@ export class ChatDock implements UiComponent {
     const roomId = sel.type === 'room' ? sel.id : this.ctx.agent(sel.id)?.roomId;
     if (!roomId) return;
     this.roomId = roomId;
+    this.picked = true;
     save(roomId);
     const agent = sel.type === 'agent' ? this.ctx.agent(sel.id) : undefined;
     if (agent?.kind === 'main') this.leadByRoom.set(roomId, agent.id);
